@@ -1,0 +1,23 @@
+{
+  "name": "jude-tmux-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web-based synchronized terminal client using tmux",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:unit": "pnpm -r test:unit",
+    "test:integration": "pnpm -r test:integration",
+    "clean": "pnpm -r clean"
+  },
+  "keywords": ["terminal", "tmux", "websocket", "xterm"],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
