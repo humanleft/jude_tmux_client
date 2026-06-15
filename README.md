@@ -1,51 +1,78 @@
-# Jude Tmux Client
+# Jude Tmux Client - 网页版同步终端
 
-基于 tmux 的网页版同步终端，实现本地终端与网页端的完全双向同步。
+基于 tmux 的网页版同步终端，实现本地终端与网页端的完全双向同步。在浏览器中实时查看和操作本地 tmux 会话。
 
-## 特性
+## 功能特性
 
-- 🔄 **实时同步** - 本地终端与网页端内容完全一致
-- ⌨️ **双向输入** - 网页端输入同步到本地终端
-- 🖥️ **多 Session** - 管理多个 tmux 会话
-- 📱 **响应式设计** - 支持桌面和移动端
-- 🎨 **主题自定义** - 支持亮/暗主题和多种终端配色
-- 🔒 **安全认证** - JWT 认证 + 权限分级
-- ⚡ **高性能** - WebGL 渲染 + 本地 Echo 低延迟
-
-## 技术栈
-
-- **后端**: Node.js + TypeScript + ws + node-pty
-- **前端**: React 18 + TypeScript + @xterm/xterm + zustand
-- **终端核心**: tmux
-- **构建工具**: Vite
-- **包管理**: pnpm (monorepo)
+- ✅ **实时同步** - 终端输入输出双向同步，低延迟
+- ✅ **多会话管理** - 同时管理多个 tmux 会话
+- ✅ **多客户端** - 多个浏览器标签/设备同时连接同一会话，输出广播
+- ✅ **客户端通知** - 客户端加入/离开实时通知
+- ✅ **窗口协调** - 多客户端时使用最小窗口尺寸
+- ✅ **断线重连** - 指数退避自动重连，会话不丢失
+- ✅ **移动端适配** - 触屏设备自动显示快捷键工具栏
+- ✅ **跨设备访问** - 局域网内任何设备通过 IP 访问
+- ✅ **复制粘贴** - 移动端工具栏内置复制/粘贴按钮
+- ✅ **会话持久化** - 自动记住上次连接的会话 + 连接历史
+- ✅ **输出限流** - Token bucket 算法（100KB/s）防止大输出卡死
+- ✅ **错误提示** - 前端 toast 错误提示组件
+- ✅ **侧边栏折叠** - 移动端侧边栏抽屉式折叠
 
 ## 快速开始
 
-### 前置要求
+### 环境要求
 
-- Node.js >= 18
-- pnpm >= 8
+- Node.js >= 22
+- pnpm
 - tmux
 
 ### 安装
 
 ```bash
-# 安装依赖
+git clone <repo-url>
+cd jude_tmux_client
 pnpm install
+```
 
-# 启动开发环境
+### 开发模式
+
+```bash
+# 启动后端（端口 3000，带热重载）
+cd packages/server
+pnpm dev
+
+# 启动前端（端口 5173，另一个终端）
+cd packages/client
 pnpm dev
 ```
 
-### 构建
+访问 http://localhost:5173
+
+### 局域网访问
+
+前端会自动使用当前页面的 hostname 连接 WebSocket，局域网设备可以直接访问：
 
 ```bash
-# 构建所有包
-pnpm build
+# 在你的电脑上启动服务
+cd packages/server && pnpm dev
+cd packages/client && pnpm dev
 
-# 启动生产环境
-node packages/server/dist/index.js
+# 在 pad/手机上访问
+# http://<你的电脑IP>:5173
+```
+
+### 使用流程
+
+1. 在本地终端启动 tmux：`tmux new -s my-session`
+2. 打开网页，侧边栏会自动扫描到本地 tmux 会话
+3. 点击会话名称即可连接
+4. 网页和终端完全同步
+
+### Docker 部署
+
+```bash
+docker-compose up -d
+docker-compose logs -f
 ```
 
 ## 项目结构
@@ -54,29 +81,56 @@ node packages/server/dist/index.js
 jude_tmux_client/
 ├── packages/
 │   ├── shared/          # 共享类型和协议
-│   ├── server/          # 后端服务
+│   ├── server/          # 后端服务（三层架构）
+│   │   ├── src/
+│   │   │   ├── adapter/       # tmux 适配层
+│   │   │   ├── service/       # 业务逻辑层
+│   │   │   ├── transport/     # 传输层 (HTTP/WS)
+│   │   │   └── infrastructure/ # 基础设施
 │   └── client/          # 前端应用
-├── docs/                # 文档
-├── package.json         # 根配置
-└── pnpm-workspace.yaml  # monorepo 配置
+│       ├── src/
+│       │   ├── components/    # React 组件
+│       │   ├── stores/        # Zustand 状态管理
+│       │   └── ...
+├── Dockerfile
+├── docker-compose.yml
+└── pnpm-workspace.yaml
 ```
 
-## 开发
+## 技术栈
 
-```bash
-# 仅启动后端
-cd packages/server && pnpm dev
+| 组件 | 技术 |
+|------|------|
+| 后端 | Node.js + TypeScript |
+| WebSocket | ws |
+| PTY | node-pty |
+| 终端模拟 | tmux |
+| 前端 | React 18 + TypeScript |
+| 终端渲染 | @xterm/xterm |
+| 状态管理 | Zustand |
+| 构建工具 | Vite |
+| 包管理 | pnpm workspace |
 
-# 仅启动前端
-cd packages/client && pnpm dev
+## 移动端工具栏
 
-# 运行测试
-pnpm test
+触屏设备或屏幕宽度 ≤ 1366px 时自动显示：
 
-# 代码检查
-pnpm lint
-```
+- **修饰键**: Ctrl、Alt
+- **特殊键**: Esc、Tab
+- **方向键**: ↑ ↓ ← →
+- **快捷组合**: ^C、^U、^Z、^L、^R
+- **导航键**: Home、End、PgUp、PgDn
+- **剪贴板**: 复制（选中文本后点击）、粘贴
 
-## 许可证
+## 环境变量
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| PORT | 3000 | 服务端口 |
+| HOST | 0.0.0.0 | 监听地址 |
+| LOG_LEVEL | info | 日志级别 (debug/info/warn/error) |
+| TMUX_PATH | (auto) | tmux 二进制路径 |
+
+## License
 
 MIT
