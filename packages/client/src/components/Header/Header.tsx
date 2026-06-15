@@ -1,7 +1,11 @@
 import { useConnectionStore } from '../../stores/connectionStore';
 import './header.css';
 
-export function Header() {
+interface HeaderProps {
+  onToggleSidebar?: () => void;
+}
+
+export function Header({ onToggleSidebar }: HeaderProps) {
   const { status } = useConnectionStore();
 
   const getStatusText = () => {
@@ -36,6 +40,9 @@ export function Header() {
   return (
     <header className="header">
       <div className="header-left">
+        <button className="sidebar-toggle" onClick={onToggleSidebar} title="会话列表">
+          ☰
+        </button>
         <h1 className="logo">Jude Tmux Client</h1>
       </div>
       <div className="header-right">

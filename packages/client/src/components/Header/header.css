@@ -11,12 +11,49 @@
 .header-left {
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 
 .logo {
   font-size: 16px;
   font-weight: 600;
   color: var(--color-text);
+}
+
+/* 侧边栏切换按钮 - 桌面端隐藏 */
+.sidebar-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  font-size: 18px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle:active {
+  background: var(--color-border);
+}
+
+/* 移动端显示切换按钮，隐藏 logo */
+@media (hover: none) and (pointer: coarse), (max-width: 1366px) {
+  .sidebar-toggle {
+    display: flex;
+  }
+
+  .logo {
+    display: none;
+  }
+
+  .status-text {
+    display: none;
+  }
 }
 
 .header-right {

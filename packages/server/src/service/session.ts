@@ -36,7 +36,12 @@ export class Session extends EventEmitter {
       throw new Error(`Session ${this.name} is already running`);
     }
 
-    await this.adapter.create(this.cols, this.rows);
+    // 检查 tmux session 是否已存在（用于 attach 到已有 session）
+    const exists = await this.adapter.exists();
+    if (!exists) {
+      await this.adapter.create(this.cols, this.rows);
+    }
+
     await this.adapter.attach(this.cols, this.rows, {
       onOutput: (data) => this.emit('output', data),
       onExit: (code) => {

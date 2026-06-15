@@ -3,9 +3,18 @@ import { ServerMessage, ErrorCode } from '@jude-tmux/shared';
 import { Session } from '../../service/session.js';
 import { logger } from '../../infrastructure/logger.js';
 
+// 输出限流：100KB/s，突发 200KB
+const OUTPUT_RATE_LIMIT = 100_000; // bytes per second
+const OUTPUT_BURST_LIMIT = 200_000; // bytes burst
+
 export class Connection {
   public currentSession: Session | null = null;
   private isAlive: boolean = true;
+
+  // 输出限流
+  private outputTokens: number = OUTPUT_BURST_LIMIT;
+  private lastOutputTime: number = Date.now();
+  private outputDropped: number = 0;
 
   constructor(
     public readonly id: string,
@@ -18,9 +27,35 @@ export class Connection {
   }
 
   send(message: ServerMessage): void {
-    if (this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(message));
+    if (this.ws.readyState !== WebSocket.OPEN) return;
+
+    const json = JSON.stringify(message);
+    const size = Buffer.byteLength(json, 'utf-8');
+
+    // 限流检查（仅对 output 类型消息）
+    if (message.type === 'output') {
+      this.refillTokens();
+      if (this.outputTokens < size) {
+        this.outputDropped += size;
+        if (this.outputDropped % 50_000 < size) {
+          logger.debug(`Connection ${this.id}: output rate limited, dropped ${this.outputDropped} bytes`);
+        }
+        return;
+      }
+      this.outputTokens -= size;
     }
+
+    this.ws.send(json);
+  }
+
+  private refillTokens(): void {
+    const now = Date.now();
+    const elapsed = (now - this.lastOutputTime) / 1000;
+    this.outputTokens = Math.min(
+      OUTPUT_BURST_LIMIT,
+      this.outputTokens + elapsed * OUTPUT_RATE_LIMIT
+    );
+    this.lastOutputTime = now;
   }
 
   sendError(code: ErrorCode, message: string, sessionId?: string): void {

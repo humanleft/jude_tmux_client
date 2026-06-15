@@ -41,7 +41,12 @@ export class SessionRegistry {
     return session;
   }
 
-  async attachToExisting(tmuxSessionName: string, cols: number, rows: number): Promise<Session> {
+  async attachToExisting(
+    tmuxSessionName: string,
+    cols: number,
+    rows: number,
+    autoStart: boolean = true
+  ): Promise<Session> {
     if (this.nameIndex.has(tmuxSessionName)) {
       const id = this.nameIndex.get(tmuxSessionName)!;
       return this.sessions.get(id)!;
@@ -57,7 +62,11 @@ export class SessionRegistry {
       cols,
       rows,
     });
-    await session.start();
+
+    // 只在 autoStart 为 true 时启动
+    if (autoStart) {
+      await session.start();
+    }
 
     this.sessions.set(session.id, session);
     this.nameIndex.set(session.name, session.id);

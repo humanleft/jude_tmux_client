@@ -51,6 +51,19 @@ export interface KillSessionMessage {
   sessionId: string;
 }
 
+/** 连接到已有的 tmux session（本地已存在的） */
+export interface AttachExistingMessage {
+  type: 'attach_existing';
+  sessionName: string;  // tmux session 名称
+  cols: number;
+  rows: number;
+}
+
+/** 刷新 tmux session 列表（扫描本地已有的 sessions） */
+export interface RefreshTmuxSessionsMessage {
+  type: 'refresh_tmux_sessions';
+}
+
 export type ClientMessage =
   | InputMessage
   | ResizeMessage
@@ -58,7 +71,9 @@ export type ClientMessage =
   | DetachMessage
   | ListSessionsMessage
   | CreateSessionMessage
-  | KillSessionMessage;
+  | KillSessionMessage
+  | AttachExistingMessage
+  | RefreshTmuxSessionsMessage;
 
 /**
  * 服务端 → 客户端 消息类型
@@ -113,6 +128,22 @@ export interface SessionKilledMessage {
   sessionId: string;
 }
 
+/** 客户端加入 session 通知 */
+export interface ClientJoinedMessage {
+  type: 'client_joined';
+  sessionId: string;
+  clientId: string;
+  clientCount: number;
+}
+
+/** 客户端离开 session 通知 */
+export interface ClientLeftMessage {
+  type: 'client_left';
+  sessionId: string;
+  clientId: string;
+  clientCount: number;
+}
+
 export type ServerMessage =
   | OutputMessage
   | SessionListMessage
@@ -120,7 +151,9 @@ export type ServerMessage =
   | DetachedMessage
   | ErrorMessage
   | SessionCreatedMessage
-  | SessionKilledMessage;
+  | SessionKilledMessage
+  | ClientJoinedMessage
+  | ClientLeftMessage;
 
 /**
  * 共享类型

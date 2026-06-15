@@ -28,6 +28,7 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
 
   writeData: (data) => {
     const { xterm } = get();
+    console.log('[Terminal] writeData called, xterm:', !!xterm, 'data length:', data.length);
     if (xterm) {
       xterm.write(data);
     } else {

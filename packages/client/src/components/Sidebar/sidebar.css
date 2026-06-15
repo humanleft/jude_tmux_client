@@ -21,23 +21,40 @@
   color: var(--color-text);
 }
 
-.create-btn {
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
   width: 28px;
   height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-accent);
-  color: white;
   border: none;
   border-radius: 6px;
-  font-size: 18px;
+  font-size: 16px;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
+.create-btn {
+  background: var(--color-accent);
+  color: white;
+}
+
 .create-btn:hover {
   background: #5a82d7;
+}
+
+.refresh-btn {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.refresh-btn:hover {
+  background: var(--color-border);
 }
 
 .session-list {
@@ -116,4 +133,48 @@
   font-size: 11px;
   opacity: 0.6;
   font-family: monospace;
+}
+
+.delete-btn {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.session-item:hover .delete-btn {
+  opacity: 1;
+}
+
+/* 触摸设备上始终显示删除按钮 */
+@media (hover: none) and (pointer: coarse) {
+  .delete-btn {
+    opacity: 1;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 14px;
+  }
+}
+
+.delete-btn:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+.session-item.active .delete-btn {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.session-item.active .delete-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
 }

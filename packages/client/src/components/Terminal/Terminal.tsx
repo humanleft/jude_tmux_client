@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import { WebglAddon } from '@xterm/addon-webgl';
 import { useConnectionStore } from '../../stores/connectionStore';
 import { useTerminalStore } from '../../stores/terminalStore';
 import '@xterm/xterm/css/xterm.css';
@@ -13,8 +12,15 @@ export function Terminal() {
   const xtermRef = useRef<XTerm | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
 
-  const { currentSessionId, sendMessage } = useConnectionStore();
+  const currentSessionId = useConnectionStore((s) => s.currentSessionId);
+  const sendMessage = useConnectionStore((s) => s.sendMessage);
   const { initTerminal, dispose } = useTerminalStore();
+
+  // 使用 ref 跟踪最新的 sessionId
+  const sessionIdRef = useRef(currentSessionId);
+  useEffect(() => {
+    sessionIdRef.current = currentSessionId;
+  }, [currentSessionId]);
 
   useEffect(() => {
     if (!terminalRef.current) return;
@@ -58,13 +64,6 @@ export function Terminal() {
     xterm.loadAddon(webLinksAddon);
     xterm.open(terminalRef.current);
 
-    // 尝试 WebGL 渲染器
-    try {
-      xterm.loadAddon(new WebglAddon());
-    } catch (e) {
-      console.warn('WebGL addon failed to load, falling back to canvas');
-    }
-
     // 延迟 fit
     requestAnimationFrame(() => {
       fitAddon.fit();
@@ -75,12 +74,14 @@ export function Terminal() {
 
     initTerminal(xterm);
 
-    // 监听输入
+    // 监听输入 - 使用 ref 获取最新的 sessionId
     const inputDisposable = xterm.onData((data) => {
-      if (currentSessionId) {
+      const sid = sessionIdRef.current;
+      console.log('[Terminal] onData:', data.length, 'chars, sessionId:', sid);
+      if (sid) {
         sendMessage({
           type: 'input',
-          sessionId: currentSessionId,
+          sessionId: sid,
           data,
         });
       }
@@ -88,13 +89,13 @@ export function Terminal() {
 
     // 监听窗口大小变化
     const resizeObserver = new ResizeObserver(() => {
-      if (fitAddonRef.current && currentSessionId) {
+      if (fitAddonRef.current && sessionIdRef.current) {
         try {
           fitAddonRef.current.fit();
           const { cols, rows } = xtermRef.current!;
           sendMessage({
             type: 'resize',
-            sessionId: currentSessionId,
+            sessionId: sessionIdRef.current,
             cols,
             rows,
           });

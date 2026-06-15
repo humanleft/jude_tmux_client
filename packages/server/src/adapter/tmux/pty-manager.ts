@@ -1,5 +1,29 @@
 import { IPty, spawn } from 'node-pty';
+import { existsSync } from 'node:fs';
 import { logger } from '../../infrastructure/logger.js';
+
+// tmux 路径配置
+function findTmuxPath(): string {
+  if (process.env.TMUX_PATH && existsSync(process.env.TMUX_PATH)) {
+    return process.env.TMUX_PATH;
+  }
+
+  const commonPaths = [
+    '/opt/homebrew/bin/tmux',
+    '/usr/local/bin/tmux',
+    '/usr/bin/tmux',
+  ];
+
+  for (const path of commonPaths) {
+    if (existsSync(path)) {
+      return path;
+    }
+  }
+
+  return 'tmux';
+}
+
+const TMUX_PATH = findTmuxPath();
 
 export interface PtyCallbacks {
   onOutput: (data: string) => void;
@@ -12,8 +36,8 @@ export class PtyManager {
   constructor(private sessionName: string) {}
 
   async attach(cols: number, rows: number, callbacks: PtyCallbacks): Promise<void> {
-    // 使用 node-pty attach 到 tmux session
-    this.pty = spawn('tmux', ['attach-session', '-t', this.escapeName(this.sessionName)], {
+    // 使用完整路径调用 tmux
+    this.pty = spawn(TMUX_PATH, ['attach-session', '-t', this.escapeName(this.sessionName)], {
       name: 'xterm-256color',
       cols,
       rows,
