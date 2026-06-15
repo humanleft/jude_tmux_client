@@ -1,5 +1,6 @@
 import { useSessionStore } from '../../stores/sessionStore';
 import { useConnectionStore } from '../../stores/connectionStore';
+import { useTerminalStore } from '../../stores/terminalStore';
 import './sidebar.css';
 
 interface SidebarProps {
@@ -10,6 +11,11 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { sessions } = useSessionStore();
   const { currentSessionId, sendMessage } = useConnectionStore();
+  const { xterm } = useTerminalStore();
+
+  // 获取实际终端尺寸，xterm 未初始化时使用默认值
+  const cols = xterm?.cols ?? 80;
+  const rows = xterm?.rows ?? 24;
 
   const handleSessionClick = (session: { id: string; name: string }) => {
     if (session.id === currentSessionId) return;
@@ -26,15 +32,15 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       sendMessage({
         type: 'attach_existing',
         sessionName: session.name,
-        cols: 80,
-        rows: 24,
+        cols,
+        rows,
       });
     } else {
       sendMessage({
         type: 'attach',
         sessionId: session.id,
-        cols: 80,
-        rows: 24,
+        cols,
+        rows,
       });
     }
   };
@@ -42,8 +48,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const handleCreateSession = () => {
     sendMessage({
       type: 'create_session',
-      cols: 80,
-      rows: 24,
+      cols,
+      rows,
     });
   };
 
@@ -52,17 +58,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     sendMessage({ type: 'refresh_tmux_sessions' });
   };
 
-  const handleDeleteSession = (e: React.MouseEvent, session: { id: string; name: string }) => {
+  const handleDetachSession = (e: React.MouseEvent, session: { id: string; name: string }) => {
     e.stopPropagation(); // 阻止冒泡，不触发 session click
-    const confirmed = window.confirm(
-      `确定要关闭会话 "${session.name}" 吗？\n\n这将终止该会话中的所有进程。`
-    );
-    if (confirmed) {
-      sendMessage({
-        type: 'kill_session',
-        sessionId: session.id,
-      });
-    }
+    sendMessage({
+      type: 'detach',
+      sessionId: session.id,
+    });
   };
 
   return (
@@ -109,8 +110,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </span>
               <button
                 className="delete-btn"
-                onClick={(e) => handleDeleteSession(e, session)}
-                title="关闭会话"
+                onClick={(e) => handleDetachSession(e, session)}
+                title="断开连接"
               >
                 ✕
               </button>

@@ -64,6 +64,12 @@ export interface RefreshTmuxSessionsMessage {
   type: 'refresh_tmux_sessions';
 }
 
+/** 延迟测试 ping */
+export interface PingMessage {
+  type: 'ping';
+  timestamp: number;
+}
+
 export type ClientMessage =
   | InputMessage
   | ResizeMessage
@@ -73,7 +79,8 @@ export type ClientMessage =
   | CreateSessionMessage
   | KillSessionMessage
   | AttachExistingMessage
-  | RefreshTmuxSessionsMessage;
+  | RefreshTmuxSessionsMessage
+  | PingMessage;
 
 /**
  * 服务端 → 客户端 消息类型
@@ -144,6 +151,12 @@ export interface ClientLeftMessage {
   clientCount: number;
 }
 
+/** 延迟测试 pong */
+export interface PongMessage {
+  type: 'pong';
+  timestamp: number;
+}
+
 export type ServerMessage =
   | OutputMessage
   | SessionListMessage
@@ -153,7 +166,8 @@ export type ServerMessage =
   | SessionCreatedMessage
   | SessionKilledMessage
   | ClientJoinedMessage
-  | ClientLeftMessage;
+  | ClientLeftMessage
+  | PongMessage;
 
 /**
  * 共享类型

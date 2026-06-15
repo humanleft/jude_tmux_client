@@ -1,8 +1,10 @@
 # 构建阶段
 FROM node:22-alpine AS builder
 
-RUN apk add --no-cache python3 make g++ && \
-    corepack enable && corepack prepare pnpm@latest --activate
+RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g' /etc/apk/repositories && \
+    apk add --no-cache python3 make g++ && \
+    corepack enable && corepack prepare pnpm@latest --activate && \
+    echo "registry=https://registry.npmmirror.com" > /root/.npmrc
 
 WORKDIR /app
 
@@ -22,10 +24,12 @@ RUN pnpm build
 # 运行阶段
 FROM node:22-alpine
 
-RUN apk add --no-cache tmux python3 make g++ && \
+RUN sed -i 's|dl-cdn.alpinelinux.org|mirrors.aliyun.com|g' /etc/apk/repositories && \
+    apk add --no-cache tmux python3 make g++ su-exec && \
     corepack enable && corepack prepare pnpm@latest --activate && \
-    addgroup -g 1001 terminal && \
-    adduser -u 1001 -G terminal -s /bin/sh -D terminal
+    echo "registry=https://registry.npmmirror.com" > /root/.npmrc && \
+    addgroup -g 1001 jude && \
+    adduser -u 1001 -G jude -s /bin/sh -D jude
 
 WORKDIR /app
 
@@ -46,15 +50,20 @@ COPY --from=builder /app/packages/server/package.json ./packages/server/
 COPY --from=builder /app/packages/client/dist ./packages/client/dist
 COPY --from=builder /app/packages/client/package.json ./packages/client/
 
-USER terminal
+# 复制 entrypoint（以 root 运行，修复权限后切换到 jude 用户）
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 
 ENV PORT=3000
 ENV HOST=0.0.0.0
 ENV NODE_ENV=production
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 
+ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["node", "packages/server/dist/index.js"]

@@ -46,6 +46,7 @@ interface ConnectionState {
   ws: WebSocket | null;
   reconnectAttempts: number;
   lastError: string | null;
+  latency: number | null;
 
   connect: () => void;
   disconnect: () => void;
@@ -64,6 +65,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
   ws: null,
   reconnectAttempts: 0,
   lastError: null,
+  latency: null,
 
   connect: () => {
     const { status } = get();
@@ -77,6 +79,14 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     ws.onopen = () => {
       console.log('[WS] Connection opened');
       set({ status: 'connected', ws, reconnectAttempts: 0 });
+      // 启动延迟测试
+      const pingInterval = setInterval(() => {
+        const state = get();
+        if (state.status === 'connected' && state.ws) {
+          state.sendMessage({ type: 'ping', timestamp: Date.now() });
+        }
+      }, 2000);
+      (ws as any)._pingInterval = pingInterval;
       // 自动扫描本地已有的 tmux sessions
       get().sendMessage({ type: 'refresh_tmux_sessions' });
       // 等一秒后再次刷新，确保 session 列表正确
@@ -100,7 +110,8 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
 
     ws.onclose = (event) => {
       console.log('[WS] Connection closed:', event.code, event.reason);
-      set({ status: 'disconnected', ws: null, currentSessionId: null });
+      clearInterval((ws as any)._pingInterval);
+      set({ status: 'disconnected', ws: null, currentSessionId: null, latency: null });
 
       if (!event.wasClean) {
         const { reconnectAttempts } = get();
@@ -149,6 +160,10 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     switch (message.type) {
       case 'output':
         terminalStore.writeData(message.data);
+        break;
+
+      case 'pong':
+        set({ latency: Date.now() - message.timestamp });
         break;
 
       case 'session_list':
@@ -205,6 +220,8 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
         set({ currentSessionId: null });
         terminalStore.clear();
         clearLastSession();
+        // 断开后刷新 session 列表，获取最新状态
+        get().sendMessage({ type: 'refresh_tmux_sessions' });
         break;
 
       case 'session_created':

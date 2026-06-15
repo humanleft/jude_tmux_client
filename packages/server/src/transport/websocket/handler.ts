@@ -57,6 +57,13 @@ export class MessageHandler {
           await this.handleKillSession(message.sessionId);
           break;
 
+        case 'ping':
+          this.connection.send({
+            type: 'pong',
+            timestamp: message.timestamp,
+          });
+          break;
+
         default:
           this.connection.sendError(ErrorCode.INTERNAL_ERROR, 'Unknown message type');
       }
@@ -145,17 +152,21 @@ export class MessageHandler {
 
     // 调整大小
     await session.resize(cols, rows);
+    // 等待 tmux 处理 resize 并重绘
+    await new Promise(resolve => setTimeout(resolve, 100));
 
     // 添加客户端
     session.addClient(this.connection.id);
     this.connection.attachTo(session);
 
-    // 不发送 snapshot，避免与 PTY output 重复导致显示错乱
-    // 终端从空白开始，只显示后续的实时输出
+    // 获取当前终端快照
+    const snapshot = await session.getSnapshot();
+
+    // 发送 attached 消息，包含快照
     this.connection.send({
       type: 'attached',
       sessionId: session.id,
-      snapshot: '',
+      snapshot,
       cols: session.cols,
       rows: session.rows,
     });
@@ -310,6 +321,11 @@ export class MessageHandler {
         this.connection.attachTo(session);
         session.addClient(this.connection.id);
         this.setupSessionListeners(session);
+
+        // 强制 tmux session resize 到新尺寸，触发重绘
+        await session.resize(cols, rows);
+        // 等待 tmux 处理 resize
+        await new Promise(resolve => setTimeout(resolve, 100));
 
         // 在启动 PTY 之前先获取 snapshot 并发送 attached
         // 避免 PTY 输出在 attached 消息之前到达导致被 clear() 清掉

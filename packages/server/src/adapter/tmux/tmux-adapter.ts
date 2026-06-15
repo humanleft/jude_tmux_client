@@ -79,13 +79,13 @@ export class TmuxAdapter {
     try {
       const output = await commandRunner.run([
         'list-sessions',
-        '-F', '#{session_id}\t#{session_name}',
+        '-F', '#{session_id}:::#{session_name}',
       ]);
 
       if (!output.trim()) return [];
 
       return output.trim().split('\n').map((line) => {
-        const [id, name] = line.split('\t');
+        const [id, name] = line.split(':::');
         return { id, name };
       });
     } catch {

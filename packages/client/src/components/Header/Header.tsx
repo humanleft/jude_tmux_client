@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react';
 import { useConnectionStore } from '../../stores/connectionStore';
+import { HelpModal } from '../HelpModal/HelpModal';
 import './header.css';
 
 interface HeaderProps {
@@ -6,7 +8,25 @@ interface HeaderProps {
 }
 
 export function Header({ onToggleSidebar }: HeaderProps) {
-  const { status } = useConnectionStore();
+  const { status, latency } = useConnectionStore();
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  useEffect(() => {
+    const handleChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleChange);
+    return () => document.removeEventListener('fullscreenchange', handleChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen();
+    }
+  };
 
   const getStatusText = () => {
     switch (status) {
@@ -38,19 +58,39 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   };
 
   return (
-    <header className="header">
-      <div className="header-left">
-        <button className="sidebar-toggle" onClick={onToggleSidebar} title="会话列表">
-          ☰
-        </button>
-        <h1 className="logo">Jude Tmux Client</h1>
-      </div>
-      <div className="header-right">
-        <div className={`connection-status ${getStatusClass()}`}>
-          <span className="status-dot" />
-          <span className="status-text">{getStatusText()}</span>
+    <>
+      <header className="header">
+        <div className="header-left">
+          <button className="sidebar-toggle" onClick={onToggleSidebar} title="会话列表">
+            ☰
+          </button>
+          <h1 className="logo">Jude Tmux Client</h1>
         </div>
-      </div>
-    </header>
+        <div className="header-right">
+          <button
+            className="icon-btn"
+            onClick={() => setIsHelpOpen(true)}
+            title="帮助"
+          >
+            ?
+          </button>
+          <button
+            className="icon-btn"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? '退出全屏' : '全屏'}
+          >
+            {isFullscreen ? '⛶' : '⛶'}
+          </button>
+          <div className={`connection-status ${getStatusClass()}`}>
+            <span className="status-dot" />
+            <span className="status-text">{getStatusText()}</span>
+            {status === 'connected' && latency !== null && (
+              <span className="latency">{latency}ms</span>
+            )}
+          </div>
+        </div>
+      </header>
+      <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+    </>
   );
 }
